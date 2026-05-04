@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Simple Data Viewer</title>
+<style>
+body { font-family: sans-serif; background:#f4f4f4; padding:20px; }
+h1 { text-align:center; color:#333; }
+.btn-group { text-align:center; margin-bottom:20px; }
+button { padding:10px 15px; margin:0 5px; cursor:pointer; border:none; border-radius:4px; background:#ddd; }
+button.active { background:#007bff; color:white; }
+#content { max-width:800px; margin:0 auto; display:grid; gap:15px; }
+.card { background:white; padding:15px; border-radius:8px; box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+.avatar { width:40px; height:40px; border-radius:50%; margin-right:10px; vertical-align:middle; }
+.info { display:flex; align-items:center; }
+.title { font-weight:bold; color:#007bff; }
+.email { color:#666; font-size:0.9em; margin-top:5px; word-break:break-all; }
+.loader { text-align:center; padding:20px; color:#666; }
+.error { color:red; text-align:center; padding:10px; background:#fee; border-radius:5px; }
+</style>
+</head>
+<body>
+<h1>User Directory</h1>
+<div class="btn-group">
+<button onclick="loadData('users')" id="btn-users" class="active">Users</button>
+<button onclick="loadData('posts')" id="btn-posts">Posts</button>
+</div>
+<div id="loader" class="loader">Loading data...</div>
+<div id="error" class="error"></div>
+<div id="content"></div>
+
+<script>
+const url = 'https://jsonplaceholder.typicode.com';
+let cachedData = {};
+
+async function fetchData(endpoint, count = 10) {
+  if(cachedData[endpoint] && cachedData[endpoint].length > 0) return cachedData[endpoint];
+  const res = await fetch(`${url}/${endpoint}?_limit=${count}`);
+  const data = await res.json();
+  cachedData[endpoint] = data;
+  return data;
+}
+
+function setActive(id) { document.querySelectorAll('button').forEach(b => b.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+
+function render(items, type) {
+  const el = document.getElementById('content');
+  el.innerHTML = '';
+  items.forEach(item => {
+    let html = '';
+    if (type === 'users') {
+      html = `<div class='card'><div class='info'><img src='https://i.pravatar.cc/150?u=${item.id}' class='avatar'>
+              <div><span class='title'>${item.name}</span><div class='email'>📧 ${item.email}</div></div></div></div>`;
+    } else {
+      html = `<div class='card'><span class='title'>[${item.userId}] #${item.id}</span>
+              <p>${item.title}</p><div class='email' style='white-space:normal'>${item.body.substring(0,100)}...</div></div>`;
+    }
+    el.insertAdjacentHTML('beforeend', html);
+  });
+}
+
+async function loadData(type) {
+  const loader = document.getElementById('loader');
+  const errorDiv = document.getElementById('error');
+  const contentDiv = document.getElementById('content');
+  
+  loader.style.display = 'block';
+  errorDiv.style.display = 'none';
+  contentDiv.innerHTML = '';
+  setActive(`btn-${type}`);
+
+  try {
+    const data = await fetchData(type, type === 'posts' ? 8 : 10);
+    render(data, type);
+    loader.style.display = 'none';
+  } catch (e) {
+    loader.style.display = 'none';
+    errorDiv.textContent = 'Error fetching data: ' + e.message;
+    errorDiv.style.display = 'block';
+  }
+}
+
+// Initial Load
+loadData('users');
+</script>
+</body>
+</html>
